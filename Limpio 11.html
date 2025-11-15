@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Iron Gym Timer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body {
+      box-sizing: border-box;
+    }
+    .timer-circle {
+      stroke-dasharray: 283;
+      stroke-dashoffset: 283;
+      transition: stroke-dashoffset 1s linear;
+    }
+  </style>
+</head>
+<body class="h-full bg-gradient-to-br from-black via-red-900 to-black text-white flex items-center justify-center">
+  <main class="container mx-auto px-4 py-6 max-w-md w-full">
+    <header class="text-center mb-8">
+      <h1 class="text-3xl font-bold mb-2 text-red-500">🔥 Iron Gym Timer</h1>
+      <p class="text-red-300 text-base">Rinde al máximo, sin distracciones</p>
+    </header>
+
+    <!-- Selector de Modo -->
+    <section class="mb-8" id="modeSelector">
+      <h2 class="text-xl font-semibold mb-4 text-center">Selecciona tu rutina</h2>
+      <div class="grid grid-cols-1 gap-4">
+        <button onclick="selectMode('chest')" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-4 rounded-xl font-semibold transition-all duration-300 active:scale-95 text-lg">
+          🏋️‍♂️ Pecho y Pierna
+          <div class="text-sm opacity-90 mt-1">3x 40s + 1x 1m10s</div>
+        </button>
+        <button onclick="selectMode('back')" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-4 rounded-xl font-semibold transition-all duration-300 active:scale-95 text-lg">
+          🧠 Espalda
+          <div class="text-sm opacity-90 mt-1">Elige duración personalizada</div>
+        </button>
+        <button onclick="showCustomRoutineInputs()" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-4 rounded-xl font-semibold transition-all duration-300 active:scale-95 text-lg">
+          ⚡✨ Rutina Personalizada ✨⚡
+          <div class="text-sm opacity-90 mt-1">Define tus tiempos y repeticiones</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- Selector tiempo espalda -->
+    <section class="mb-8 hidden" id="backTimeSelector">
+      <h3 class="text-lg font-semibold mb-4 text-center">Duración del ejercicio</h3>
+      <div class="grid grid-cols-2 gap-4">
+        <button onclick="startBackTimer(40)" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-3 rounded-lg font-semibold transition-all duration-300 active:scale-95 text-base">
+          ⚡ 40 segundos
+        </button>
+        <button onclick="startBackTimer(60)" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-3 rounded-lg font-semibold transition-all duration-300 active:scale-95 text-base">
+          🔥 1 minuto
+        </button>
+      </div>
+      <button onclick="goBack()" class="w-full mt-4 bg-gray-600 hover:bg-gray-700 p-3 rounded-lg transition-all duration-300 text-base">
+        ← Volver
+      </button>
+    </section>
+
+    <!-- Sección Rutina Personalizada -->
+    <section class="mb-8 hidden" id="customRoutineSection">
+      <h3 class="text-lg font-semibold mb-4 text-center">Configura tu rutina personalizada</h3>
+      
+      <div class="grid gap-4">
+        <div>
+          <label class="block mb-1">Tiempo ejercicio 1 (s o m:ss)</label>
+          <input id="customTime1" type="text" class="w-full p-2 rounded-lg text-black" placeholder="40 o 1:10">
+        </div>
+        <div>
+          <label class="block mb-1">Repeticiones ejercicio 1</label>
+          <input id="customReps1" type="number" class="w-full p-2 rounded-lg text-black" placeholder="3">
+        </div>
+        <div>
+          <label class="block mb-1">Tiempo ejercicio 2 (s o m:ss)</label>
+          <input id="customTime2" type="text" class="w-full p-2 rounded-lg text-black" placeholder="70 o 1:10">
+        </div>
+        <div>
+          <label class="block mb-1">Repeticiones ejercicio 2</label>
+          <input id="customReps2" type="number" class="w-full p-2 rounded-lg text-black" placeholder="1">
+        </div>
+      </div>
+
+      <button onclick="startCustomRoutine()" class="mt-4 w-full bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-3 rounded-lg font-semibold transition-all duration-300 active:scale-95">
+        ▶️ Iniciar Rutina Personalizada
+      </button>
+
+      <button onclick="goBack()" class="w-full mt-2 bg-gray-600 hover:bg-gray-700 p-3 rounded-lg transition-all duration-300">
+        ← Volver
+      </button>
+    </section>
+
+    <!-- Temporizador -->
+    <section class="hidden" id="timerSection">
+      <div class="text-center mb-6">
+        <div class="relative inline-block">
+          <svg class="w-52 h-52 transform -rotate-90" viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="45" stroke="rgba(255,255,255,0.2)" stroke-width="4" fill="none"/>
+            <circle id="progressCircle" cx="50" cy="50" r="45" stroke="#ef4444" stroke-width="4" fill="none" class="timer-circle"/>
+          </svg>
+          <div class="absolute inset-0 flex items-center justify-center">
+            <div class="text-center">
+              <div id="timeDisplay" class="text-4xl font-bold mb-2">00:40</div>
+              <div id="exerciseInfo" class="text-sm opacity-80">Ejercicio 1/4</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="text-center mb-6">
+        <div id="currentMode" class="text-lg font-semibold mb-2"></div>
+        <div id="statusMessage" class="text-red-300 text-base"></div>
+      </div>
+
+      <div class="flex flex-col gap-3 mb-6">
+        <div class="flex gap-3 justify-center">
+          <button id="playPauseBtn" onclick="toggleTimer()" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 px-5 py-3 rounded-lg font-semibold transition-all duration-300 active:scale-95 text-base flex-1 max-w-28">
+            ▶️ Iniciar
+          </button>
+          <button onclick="resetTimer()" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 px-5 py-3 rounded-lg font-semibold transition-all duration-300 active:scale-95 text-base flex-1 max-w-28">
+            🔄 Reset
+          </button>
+          <button onclick="goBack()" class="bg-gray-600 hover:bg-gray-700 px-5 py-3 rounded-lg font-semibold transition-all duration-300 active:scale-95 text-base flex-1 max-w-28">
+            ← Volver
+          </button>
+        </div>
+      </div>
+
+      <div id="backTimerButtons" class="hidden grid grid-cols-2 gap-3">
+        <button onclick="changeBackTimer(40)" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-3 rounded-lg font-semibold transition-all duration-300 active:scale-95 text-base">
+          ⚡ 40s
+        </button>
+        <button onclick="changeBackTimer(60)" class="bg-gradient-to-r from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 p-3 rounded-lg font-semibold transition-all duration-300 active:scale-95 text-base">
+          🔥 1min
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentMode = '';
+    let timerInterval = null;
+    let currentTime = 0;
+    let totalTime = 0;
+    let isRunning = false;
+    let chestCycle = 0;
+    let exerciseCount = 0;
+    const chestPattern = [40, 40, 40, 70];
+
+    let customPattern = [];
+    let customCycle = 0;
+
+    function selectMode(mode) {
+      currentMode = mode;
+      document.getElementById('modeSelector').classList.add('hidden');
+      if (mode === 'chest') {
+        setupChestMode();
+      } else {
+        document.getElementById('backTimeSelector').classList.remove('hidden');
+      }
+    }
+
+    function setupChestMode() {
+      chestCycle = 0;
+      exerciseCount = 1;
+      totalTime = chestPattern[chestCycle];
+      currentTime = totalTime;
+      document.getElementById('currentMode').textContent = '🏋️‍♂️ Modo: Pecho y Pierna';
+      document.getElementById('timerSection').classList.remove('hidden');
+      updateDisplay();
+      startTimer();
+    }
+
+    function startBackTimer(seconds) {
+      totalTime = seconds;
+      currentTime = seconds;
+      exerciseCount = 1;
+      document.getElementById('backTimeSelector').classList.add('hidden');
+      document.getElementById('currentMode').textContent = '🧠 Modo: Espalda';
+      document.getElementById('timerSection').classList.remove('hidden');
+      document.getElementById('backTimerButtons').classList.remove('hidden');
+      updateDisplay();
+      startTimer();
+    }
+
+    function changeBackTimer(seconds) {
+      pauseTimer();
+      totalTime = seconds;
+      currentTime = seconds;
+      exerciseCount = 1;
+      updateDisplay();
+      startTimer();
+    }
+
+    function toggleTimer() {
+      const btn = document.getElementById('playPauseBtn');
+      if (isRunning) {
+        pauseTimer();
+        btn.textContent = '▶️ Continuar';
+      } else {
+        startTimer();
+        btn.textContent = '⏸️ Pausar';
+      }
+    }
+
+    function startTimer() {
+      if (isRunning) return;
+      isRunning = true;
+      document.getElementById('statusMessage').textContent = '¡Ejercitándote! 💪';
+
+      timerInterval = setInterval(() => {
+        currentTime--;
+        updateDisplay();
+
+        if (currentTime <= 0) {
+          // Sonido según modo
+          if (currentMode === 'chest') {
+            const nextChestCycle = (chestCycle + 1) % chestPattern.length;
+            const nextTime = chestPattern[nextChestCycle];
+            playSound(nextTime === 70);
+          } else if (currentMode === 'back') {
+            const nextTime = 40; 
+            playSound(nextTime === 60);
+          } else if (currentMode === 'custom') {
+            const nextTime = customPattern[customCycle + 1] || 0;
+            playSound(nextTime >= 60);
+          }
+
+          handleTimerComplete();
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isRunning = false;
+      clearInterval(timerInterval);
+      document.getElementById('statusMessage').textContent = 'Pausado ⏸️';
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      currentTime = totalTime;
+      document.getElementById('playPauseBtn').textContent = '▶️ Iniciar';
+      document.getElementById('statusMessage').textContent = 'Listo para empezar';
+      updateDisplay();
+    }
+
+    function handleTimerComplete() {
+      pauseTimer();
+
+      if (currentMode === 'chest') {
+        chestCycle = (chestCycle + 1) % chestPattern.length;
+        totalTime = chestPattern[chestCycle];
+        currentTime = totalTime;
+        document.getElementById('statusMessage').textContent = '¡Siguiente serie! 🔥';
+        updateDisplay();
+        setTimeout(() => startTimer(), 1000);
+      } else if (currentMode === 'back') {
+        totalTime = 40;
+        currentTime = 40;
+        exerciseCount++;
+        document.getElementById('statusMessage').textContent = '¡Siguiente serie! 💪';
+        updateDisplay();
+        setTimeout(() => startTimer(), 1000);
+      } else if (currentMode === 'custom') {
+        customCycle++;
+        if (customCycle < customPattern.length) {
+          totalTime = customPattern[customCycle];
+          currentTime = totalTime;
+          exerciseCount++;
+          document.getElementById('statusMessage').textContent = '¡Siguiente serie! 💪';
+          updateDisplay();
+          setTimeout(() => startTimer(), 1000);
+        } else {
+          document.getElementById('statusMessage').textContent = '¡Rutina completada! 🎉';
+          isRunning = false;
+        }
+      }
+    }
+
+    function updateDisplay() {
+      const minutes = Math.floor(currentTime / 60);
+      const seconds = currentTime % 60;
+      document.getElementById('timeDisplay').textContent =
+        `${minutes.toString().padStart(2,'0')}:${seconds.toString().padStart(2,'0')}`;
+      const progress = ((totalTime - currentTime) / totalTime) * 283;
+      document.getElementById('progressCircle').style.strokeDashoffset = 283 - progress;
+
+      // Actualizar número de ejercicio
+      let totalExercises = 0;
+      if (currentMode === 'chest') totalExercises = chestPattern.length;
+      else if (currentMode === 'back') totalExercises = 999; // indefinido, opcional
+      else if (currentMode === 'custom') totalExercises = customPattern.length;
+
+      document.getElementById('exerciseInfo').textContent = `Ejercicio ${exerciseCount}/${totalExercises}`;
+    }
+
+    function playSound(isLongSet = false) {
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(isLongSet ? 440 : 880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.25, ctx.currentTime);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + (isLongSet ? 0.5 : 0.25));
+      } catch {}
+    }
+
+    function goBack() {
+      pauseTimer();
+      currentMode = '';
+      document.getElementById('timerSection').classList.add('hidden');
+      document.getElementById('backTimeSelector').classList.add('hidden');
+      document.getElementById('backTimerButtons').classList.add('hidden');
+      document.getElementById('customRoutineSection').classList.add('hidden');
+      document.getElementById('modeSelector').classList.remove('hidden');
+      document.getElementById('playPauseBtn').textContent = '▶️ Iniciar';
+    }
+
+    function showCustomRoutineInputs() {
+      currentMode = 'custom';
+      document.getElementById('modeSelector').classList.add('hidden');
+      document.getElementById('customRoutineSection').classList.remove('hidden');
+    }
+
+    function parseTime(input) {
+      if (input.includes(':')) {
+        const [min, sec] = input.split(':').map(Number);
+        return min * 60 + sec;
+      }
+      return Number(input);
+    }
+
+    function startCustomRoutine() {
+      const time1 = parseTime(document.getElementById('customTime1').value);
+      const reps1 = Number(document.getElementById('customReps1').value);
+      const time2 = parseTime(document.getElementById('customTime2').value);
+      const reps2 = Number(document.getElementById('customReps2').value);
+
+      if (!time1 || !time2 || !reps1 || !reps2) {
+        alert('Por favor, completa todos los campos correctamente.');
+        return;
+      }
+
+      customPattern = [];
+      for (let i = 0; i < reps1; i++) customPattern.push(time1);
+      for (let i = 0; i < reps2; i++) customPattern.push(time2);
+
+      customCycle = 0;
+      totalTime = customPattern[customCycle];
+      currentTime = totalTime;
+      exerciseCount = 1;
+
+      document.getElementById('customRoutineSection').classList.add('hidden');
+      document.getElementById('timerSection').classList.remove('hidden');
+      document.getElementById('backTimerButtons').classList.add('hidden');
+      document.getElementById('currentMode').textContent = '⚡✨ Rutina Personalizada ✨⚡';
+
+      updateDisplay();
+      startTimer();
+    }
+  </script>
+</body>
+</html>
